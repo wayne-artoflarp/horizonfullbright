@@ -8,11 +8,36 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: horizon-auto-build
+  cancel-in-progress: false
+
 jobs:
   check-upstream:
     runs-on: ubuntu-latest
 
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+      sha: ${{ steps.check.outputs.sha }}
+
     steps:
-      - name: Check latest upstream commit
+      - name: Detect upstream changes
+        id: check
+        env:
+          LAST_BUILT: ${{ vars.LAST_BUILT_SHA }}
         run: |
-          git ls-remote https://github.com/elytra-horizon/horizon.git refs/heads/main
+          set -euo pipefail
+
+          LATEST=$(git ls-remote --exit-code https://github.com/elytra-horizon/horizon.git refs/heads/main | cut -f1)
+
+          echo "Latest commit: $LATEST"
+          echo "Last built commit: $LAST_BUILT"
+          echo "sha=$LATEST" >> "$GITHUB_OUTPUT"
+
+          if [ "$LATEST" = "$LAST_BUILT" ]; then
+            echo "No changes detected."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New build required."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
