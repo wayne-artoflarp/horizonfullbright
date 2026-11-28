@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 /// Authority for game, launcher and native SDK release reads on this fork. Game and launcher
 /// builds come from this repository: upstream's game has no ely.by account or offline-name
 /// support, so installing it would lose the player's own skin and session on those accounts.
-pub const REPO: &str = "elytra-horizon/horizon";
+pub const REPO: &str = "wayne-artoflarp/horizonfullbright";
 /// Launcher updates come from the same fork releases as the game.
 pub const LAUNCHER_REPO: &str = REPO;
 
