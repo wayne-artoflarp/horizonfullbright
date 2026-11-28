@@ -839,8 +839,8 @@ impl Game<'_> {
 /// dark: a connection without this window's integrated server, as a multiplayer server
 /// or a LAN guest has. Single player, a LAN host and Replay Studio keep it.
 /// `connection`: none, or whether it plays on this window's integrated server.
-fn fullbright_held(connection: Option<bool>, studio: bool) -> bool {
-    connection == Some(false) && !studio
+fn fullbright_held(_connection: Option<bool>, _studio: bool) -> bool {
+    false
 }
 
 /// The named device can be a connected pad that has not driven the game yet.
