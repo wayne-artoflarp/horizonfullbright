@@ -41,3 +41,41 @@ jobs:
             echo "New build required."
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+  build-windows:
+    needs: check-upstream
+    if: needs.check-upstream.outputs.changed == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+
+    steps:
+      - name: Checkout customised source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust toolchain
+        shell: bash
+        run: |
+          VERSION=$(cat tools/ci/rust-version)
+          rustup toolchain install "$VERSION"
+          rustup default "$VERSION"
+
+      - name: Compile Horizon
+        run: cargo build --release --locked -p horizon-official --bin horizon-official
+
+      - name: Rename executable
+        shell: pwsh
+        run: |
+          Copy-Item target/release/horizon-official.exe horizon-client.exe
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-Fullbright-Windows-x64
+          path: horizon-client.exe
+          if-no-files-found: error
+          retention-days: 30
