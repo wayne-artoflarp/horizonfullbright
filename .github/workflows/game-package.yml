@@ -53,7 +53,13 @@ jobs:
             target/release/horizon-ctl.exe \
             target/release/horizon-prepare.exe \
             target/release/horizon-server.exe
-
+      - name: Generate Java exporters
+        run: |
+          set -euo pipefail
+          bundle=$(target/release/horizon-prepare.exe compile-exporters --root "$PWD" | tail -1)
+          mkdir -p exporters
+          cp -R "$bundle/server" "$bundle/client" "$bundle/manifest.json" exporters/
+          test -f exporters/manifest.json
       - name: Package game
         run: |
           cargo run --locked -p xtask -- package \
