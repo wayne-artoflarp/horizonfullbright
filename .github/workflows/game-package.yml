@@ -1,0 +1,74 @@
+name: Horizon Complete Game Package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-game:
+    runs-on: windows-latest
+    timeout-minutes: 180
+
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+      HORIZON_VERSION: nightly-2026-11-28
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: |
+          VERSION=$(cat tools/ci/rust-version)
+          rustup toolchain install "$VERSION"
+          rustup default "$VERSION"
+          rustup component add rust-src
+          rustup target add wasm32-unknown-unknown
+
+      - name: Build game components
+        run: |
+          cargo build --release --locked \
+            -p horizon-official --bin horizon-official \
+            -p horizon-client-lib --bin horizon-ctl \
+            -p horizon-prepare --bin horizon-prepare \
+            -p horizon-server --bin horizon-server
+
+          cp target/release/horizon-official.exe target/release/horizon-client.exe
+
+      - name: Build WASM standard library
+        run: |
+          cargo run --locked -p cargo-horizon-mod -- wasm-std target/release/horizon-wasm-std.wasm
+
+      - name: Verify architecture
+        run: |
+          python tools/check_pe_arch.py x64 \
+            target/release/horizon-client.exe \
+            target/release/horizon-ctl.exe \
+            target/release/horizon-prepare.exe \
+            target/release/horizon-server.exe
+
+      - name: Package game
+        run: |
+          cargo run --locked -p xtask -- package \
+            target/release/horizon-client.exe \
+            dist/horizon-windows-x64
+
+          python tools/ci/fetch_dxc.py dist/horizon-windows-x64
+
+          cd dist
+          7z a -tzip horizon-windows-x64.zip horizon-windows-x64
+
+      - name: Upload game package
+        uses: actions/upload-artifact@v6
+        with:
+          name: Horizon-Complete-Game
+          path: dist/horizon-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
