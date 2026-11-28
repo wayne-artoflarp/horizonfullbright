@@ -1,0 +1,38 @@
+name: Horizon Fullbright Launcher
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-launcher:
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    env:
+      RUSTFLAGS: -C target-feature=+crt-static
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        run: rustup default stable
+
+      - name: Compile custom launcher
+        working-directory: launcher
+        run: cargo build --release --locked
+
+      - name: Verify architecture
+        run: python tools/check_pe_arch.py x64 launcher/target/release/horizon-launcher.exe
+
+      - name: Upload launcher
+        uses: actions/upload-artifact@v6
+        with:
+          name: Horizon-Fullbright-Launcher
+          path: launcher/target/release/horizon-launcher.exe
+          if-no-files-found: error
+          retention-days: 30
